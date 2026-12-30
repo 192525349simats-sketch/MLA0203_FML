@@ -1,0 +1,145 @@
+{
+  "nbformat": 4,
+  "nbformat_minor": 0,
+  "metadata": {
+    "colab": {
+      "provenance": [],
+      "authorship_tag": "ABX9TyMcTqCw/fiCDZH7E29R1PRM",
+      "include_colab_link": true
+    },
+    "kernelspec": {
+      "name": "python3",
+      "display_name": "Python 3"
+    },
+    "language_info": {
+      "name": "python"
+    }
+  },
+  "cells": [
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "view-in-github",
+        "colab_type": "text"
+      },
+      "source": [
+        "<a href=\"https://colab.research.google.com/github/192525349simats-sketch/MLA0203_FML/blob/main/exp-3\" target=\"_parent\"><img src=\"https://colab.research.google.com/assets/colab-badge.svg\" alt=\"Open In Colab\"/></a>"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 1,
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "v6Jpqy85vZbX",
+        "outputId": "2180de86-fc4b-4838-b501-085308c82ca2"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "DECISION TREE ID3 OUTPUT\n",
+            "------------------------\n",
+            "Decision Tree:\n",
+            "{'Outlook': {'Sunny': {'Humidity': {'High': 'No', 'Normal': 'Yes'}}, 'Overcast': 'Yes', 'Rain': {'Wind': {'Weak': 'Yes', 'Strong': 'No'}}}}\n",
+            "\n",
+            "New Sample: {'Outlook': 'Sunny', 'Temperature': 'Cool', 'Humidity': 'High', 'Wind': 'Strong'}\n",
+            "Predicted Class: No\n"
+          ]
+        }
+      ],
+      "source": [
+        "\n",
+        "import math\n",
+        "import pandas as pd\n",
+        "\n",
+        "data = [\n",
+        "    [\"Sunny\",\"Hot\",\"High\",\"Weak\",\"No\"],\n",
+        "    [\"Sunny\",\"Hot\",\"High\",\"Strong\",\"No\"],\n",
+        "    [\"Overcast\",\"Hot\",\"High\",\"Weak\",\"Yes\"],\n",
+        "    [\"Rain\",\"Mild\",\"High\",\"Weak\",\"Yes\"],\n",
+        "    [\"Rain\",\"Cool\",\"Normal\",\"Weak\",\"Yes\"],\n",
+        "    [\"Rain\",\"Cool\",\"Normal\",\"Strong\",\"No\"],\n",
+        "    [\"Overcast\",\"Cool\",\"Normal\",\"Strong\",\"Yes\"],\n",
+        "    [\"Sunny\",\"Mild\",\"High\",\"Weak\",\"No\"],\n",
+        "    [\"Sunny\",\"Cool\",\"Normal\",\"Weak\",\"Yes\"],\n",
+        "    [\"Rain\",\"Mild\",\"Normal\",\"Weak\",\"Yes\"],\n",
+        "    [\"Sunny\",\"Mild\",\"Normal\",\"Strong\",\"Yes\"],\n",
+        "    [\"Overcast\",\"Mild\",\"High\",\"Strong\",\"Yes\"],\n",
+        "    [\"Overcast\",\"Hot\",\"Normal\",\"Weak\",\"Yes\"],\n",
+        "    [\"Rain\",\"Mild\",\"High\",\"Strong\",\"No\"]\n",
+        "]\n",
+        "\n",
+        "columns = [\"Outlook\",\"Temperature\",\"Humidity\",\"Wind\",\"PlayTennis\"]\n",
+        "df = pd.DataFrame(data, columns=columns)\n",
+        "\n",
+        "def entropy(y):\n",
+        "    counts = y.value_counts()\n",
+        "    total = len(y)\n",
+        "    return -sum((c/total)*math.log2(c/total) for c in counts)\n",
+        "\n",
+        "def gain(df, feature):\n",
+        "    total = entropy(df[\"PlayTennis\"])\n",
+        "    weighted = 0\n",
+        "\n",
+        "    for value in df[feature].unique():\n",
+        "        sub = df[df[feature] == value]\n",
+        "        weighted += len(sub)/len(df)*entropy(sub[\"PlayTennis\"])\n",
+        "\n",
+        "    return total - weighted\n",
+        "\n",
+        "def id3(df, features):\n",
+        "    if df[\"PlayTennis\"].nunique() == 1:\n",
+        "        return df[\"PlayTennis\"].iloc[0]\n",
+        "\n",
+        "    if not features:\n",
+        "        return df[\"PlayTennis\"].mode()[0]\n",
+        "\n",
+        "    best = max(features, key=lambda f: gain(df, f))\n",
+        "    tree = {best: {}}\n",
+        "\n",
+        "    for value in df[best].unique():\n",
+        "        sub = df[df[best] == value]\n",
+        "        remaining = [f for f in features if f != best]\n",
+        "        tree[best][value] = id3(sub, remaining)\n",
+        "\n",
+        "    return tree\n",
+        "\n",
+        "def predict(tree, sample):\n",
+        "    if not isinstance(tree, dict):\n",
+        "        return tree\n",
+        "\n",
+        "    feature = next(iter(tree))\n",
+        "    value = sample[feature]\n",
+        "\n",
+        "    if value not in tree[feature]:\n",
+        "        return \"Unknown\"\n",
+        "\n",
+        "    return predict(tree[feature][value], sample)\n",
+        "\n",
+        "features = [\"Outlook\",\"Temperature\",\"Humidity\",\"Wind\"]\n",
+        "\n",
+        "tree = id3(df, features)\n",
+        "\n",
+        "sample = {\n",
+        "    \"Outlook\": \"Sunny\",\n",
+        "    \"Temperature\": \"Cool\",\n",
+        "    \"Humidity\": \"High\",\n",
+        "    \"Wind\": \"Strong\"\n",
+        "}\n",
+        "\n",
+        "result = predict(tree, sample)\n",
+        "\n",
+        "print(\"DECISION TREE ID3 OUTPUT\")\n",
+        "print(\"------------------------\")\n",
+        "print(\"Decision Tree:\")\n",
+        "print(tree)\n",
+        "print(\"\\nNew Sample:\", sample)\n",
+        "print(\"Predicted Class:\", result)\n"
+      ]
+    }
+  ]
+}
